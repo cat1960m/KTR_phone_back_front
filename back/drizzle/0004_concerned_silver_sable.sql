@@ -1,0 +1,1 @@
+ALTER TABLE "scans" DROP CONSTRAINT "scans_email_unique";

@@ -1,0 +1,2 @@
+GET http://localhost:3000/auth
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjoidGVzdEBleGFtcGxlLmNvbSIsImlhdCI6MTc2NjUyNTAwMywiZXhwIjoxNzY2NTI4NjAzfQ.AGrfiUBy4LMXp1-1gGIvNrzgXM2i7oJ5dLBZLNaEabA

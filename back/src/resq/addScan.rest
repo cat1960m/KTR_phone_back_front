@@ -1,0 +1,8 @@
+POST http://localhost:3000/scan
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyIjoidGVzdEBleGFtcGxlLmNvbSIsImlhdCI6MTc2NjYwODYxOCwiZXhwIjoxNzY2NjEyMjE4fQ.M9MZkdL8eabKsighsd5mTp23kCv1x2Nmu43Vfo9bchY
+
+{
+  "data": "new data1",
+  "details": "new details1"
+}

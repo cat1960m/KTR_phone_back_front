@@ -1,0 +1,1 @@
+ALTER TABLE "serial_numbers" ADD COLUMN "position" integer DEFAULT 10 NOT NULL;
