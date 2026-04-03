@@ -1,22 +1,40 @@
 import { z } from "zod";
 
-export const scanSchema = z.object({
+
+export const scanHomeBodySchema = z.object({
+  data: z.string(),
+  details: z.string().optional(),
+ });
+
+export const scanOrderBodySchema = z.object({
+  data: z.string(),
+  details: z.string().optional(),
+ });
+
+ export const scanIdentBodySchema = z.object({
   data: z.string(),
   details: z.string().optional(),
   currentOrderNumber: z.string().optional(),
-  // newIdentResult: z
-  //   .object({
-  //     newIdentNumber: z.string(),
-  //     identScanData: z.string(),
-  //     errorMessage: z.string(),
-  //   })
-  //   .optional(),
-  position: z.number().optional(),
 });
 
-export const orderSchema = z.object({
+export const scanAssignBodySchema = z.object({
+  newIdentNumber: z.string(),
+  identScanData: z.string(),
+  currentOrderNumber: z.string(),
+  position: z.number(),
+});
+
+
+export const orderScanSchema = z.object({
   order: z.string(),
-  description:z.string().optional(),
-  material:z.string(),
-  count: z.string(),
+  details:z.string(),
+  materials:z.string(),
+  countItems: z.string(),
+  isProduction: z.string().optional()
+});
+
+export const scanInstallBodySchema = z.object({
+  data: z.string(),
+  materials: z.string(),
+  parentSN: z.string(),
 });

@@ -1,5 +1,6 @@
 import { ZodError, z } from "zod";
 import { Request, Response } from "express";
+import { Component, OrderBase } from "../../shared/commonTypes";
 
 export class ValidationError extends Error {
   status = 400;
@@ -20,12 +21,7 @@ export interface IdentFromScan{
   ident: string,
 }
 
-export interface OrderFromScan{
-  order: string,
-  description?:string,
-  material:string,
-  count: number,
-}
+
 
 export interface ScanCreate {
     email: string,
@@ -33,12 +29,16 @@ export interface ScanCreate {
     details?: string,
 }
 
+export type  OrderFromScan = OrderBase & {
+  components: Component[],
+}
 
 
 
 
 
 
+/*
 export type SerialNumber = {
   id: number;
   sn: string;
@@ -54,6 +54,7 @@ export type Order = {
   materials: string;
   countItems: number;
   scanId: number;
+  components: Component[];
 };
 
 export type OrderResult = {
@@ -61,7 +62,6 @@ export type OrderResult = {
   assignedSerialNumberPositions: number[];
   isIdentAddedToOrder: boolean;
   errorMessage: string;
-
 };
 
 
@@ -74,6 +74,7 @@ export type NewIdentResult = {
    identScanData: string;
    errorMessage: string;
 }
+   */
 
 
 

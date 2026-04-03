@@ -71,6 +71,69 @@
       "when": 1769466801793,
       "tag": "0009_magical_masked_marvel",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1774551384889,
+      "tag": "0010_bumpy_purple_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1774594436402,
+      "tag": "0011_special_gambit",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1774594735173,
+      "tag": "0012_mushy_sumo",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1774595022920,
+      "tag": "0013_smooth_goliath",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1774807908270,
+      "tag": "0014_cloudy_tomas",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1775022809697,
+      "tag": "0015_lying_nehzno",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1775069343843,
+      "tag": "0016_vengeful_bloodstorm",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1775201693789,
+      "tag": "0017_flashy_blink",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1775211704309,
+      "tag": "0018_freezing_romulus",
+      "breakpoints": true
     }
   ]
 }

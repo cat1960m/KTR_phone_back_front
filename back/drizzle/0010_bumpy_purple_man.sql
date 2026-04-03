@@ -1,0 +1,1 @@
+ALTER TABLE "serial_numbers" ADD COLUMN "parent_sn" integer;

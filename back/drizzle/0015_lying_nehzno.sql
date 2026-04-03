@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ADD COLUMN "status" varchar(255) DEFAULT 'in progress' NOT NULL;

@@ -1,0 +1,1 @@
+ALTER TABLE "orders" ALTER COLUMN "is_production" DROP NOT NULL;

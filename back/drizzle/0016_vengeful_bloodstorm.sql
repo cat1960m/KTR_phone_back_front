@@ -1,0 +1,1 @@
+ALTER TABLE "serial_numbers" RENAME COLUMN "parent_sn" TO "parent_id";

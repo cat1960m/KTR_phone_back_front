@@ -12,7 +12,7 @@ import helmet from "helmet";
 import cors from "cors";
 
 dotenv.config();
-console.log("my back")
+console.log("my back new !!");
 
 // console.log("-----DATABASE_URL", process.env.DATABASE_URL);
 export let stop = false;
@@ -26,7 +26,6 @@ app.use("/login", loginRouter);
 app.use("/signup", signupRouter);
 app.use("/scan", scanRouter);
 app.use("/sn", serialNumberRouter);
-
 
 app.get("/stop", (req: Request, res: Response) => {
   stop = true;
