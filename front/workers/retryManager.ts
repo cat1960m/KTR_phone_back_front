@@ -1,6 +1,5 @@
 // workers/retryManager.ts
 
-import { sendScan } from "@/actions/sendScan";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 let queue: string[] = [];
@@ -34,13 +33,13 @@ export function startRetryLoop() {
 
     const startLength = queue.length;
 
-    for (const item of queue) {
+   /*  for (const item of queue) {
       const ok = await sendScan({
         scaBody: { data: item, position: 10 },
         setErrorMessage: () => {},
       });
       if (!ok) remaining.push(item);
-    }
+    } */
 
     queue = remaining;
 

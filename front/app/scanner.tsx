@@ -1,16 +1,16 @@
-import { sendScan } from "@/actions/sendScan";
 import StyledButton from "@/components/StyledButton";
-import { COMMON_PADDING, DEFAULT_POSITION } from "@/constants/ui";
+import { COMMON_PADDING } from "@/constants/ui";
 import { getOrderResult, isScanResponseCorrect } from "@/helpers/utils";
 import { AssignNewIdentToOrderPanel } from "@/layout/AssignNewIdentToOrderPanel";
 import { HeaderPanel } from "@/layout/HeaderPanel";
 import { HomePanel } from "@/layout/HomePanel";
 import { ManualPanel } from "@/layout/ManualPanel";
 import ErrorModal from "@/layout/Modals/ErrorModal";
-import { ScanBody, ScanResult } from "../../shared/commonTypes";
+import { ScanHomeBody, ScanResult } from "../../shared/commonTypes";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import React, { useState } from "react";
 import { Button, StyleSheet, Text, View } from "react-native";
+import { sendScanHome } from "@/actions/sendScanHome";
 
 const ScannerScreen = () => {
   const [permission, requestPermission] = useCameraPermissions();
@@ -47,22 +47,29 @@ const ScannerScreen = () => {
     console.log("isHome", isHome, data);
 
     if (isHome) {
-      const scaBody: ScanBody = {
-        data,
-        currentOrderNumber: undefined,
-        position: DEFAULT_POSITION,
-      };
+      const trimData: string = (data ?? "").toString().trim();
 
-      console.log("scaBody", scaBody);
-      const responseScanData: ScanResult | null = await sendScan({
-        scaBody,
-        setErrorMessage,
-      });
+      if (trimData.startsWith("order") || trimData.startsWith("ident") ){
+        const scaBody: ScanHomeBody = {
+          data,
+        };
 
-      if (isScanResponseCorrect(responseScanData)) {
-        setFirstScanResult(responseScanData);
-        //const error = responseScanData.errorMessage;
-        //setErrorMessage(error);
+        console.log("scaBody", scaBody);
+        const responseScanData: ScanResult | null = await sendScanHome({
+          scaBody,
+          setErrorMessage,
+        });
+
+        console.log("-----responseScanData", responseScanData)
+
+        if (isScanResponseCorrect(responseScanData, setErrorMessage)) {
+          setFirstScanResult(responseScanData);
+        } else {
+          setErrorMessage("Incorrect scan data - isScanResponseCorrect - not")
+        }
+      } 
+      else {
+        setErrorMessage("Incorrect scan data in home")
       }
     } else if (!!firstScanResult) {
       setScanLastData(data);
@@ -85,7 +92,7 @@ const ScannerScreen = () => {
 
   const handleCloseError = () => {
     setErrorMessage("");
-  }
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: "gray", padding: 0 }}>

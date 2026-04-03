@@ -1,4 +1,13 @@
-
+export type ItemsToShow = {
+    numberItem : string;
+    countAssignedSerialNumbers: number;
+    materials: string | null;
+    status: string| null;
+    assigned: string | null;
+    description : string | null;
+    info: string;
+    order: string | null;
+}
 
 /* export type SerialNumber = {
   id: number;

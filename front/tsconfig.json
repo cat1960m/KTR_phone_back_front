@@ -12,5 +12,5 @@
     ".expo/types/**/*.ts",
     "expo-env.d.ts",
     "workers/retryManager.ts"
-  ]
+, "actions/sendScanHome.ts"  ]
 }

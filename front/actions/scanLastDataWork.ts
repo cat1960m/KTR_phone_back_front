@@ -3,20 +3,24 @@ import {
   getOrderResult,
   getSerialNumberResult,
   isOrderResultFull,
+ 
 } from "../helpers/utils";
 import {
+  IdentAssignBody,
   IdentResult,
   NewIdentResult,
   OrderResult,
-  ScanBody,
+  ScanIdentBody,
+  ScanOrderBody,
   ScanResult,
 } from "../../shared/commonTypes";
 
-import { sendScan } from "./sendScan";
 
 import { assignIdentToOrder } from "./assignIdentToOrder";
 
 import { DEFAULT_POSITION } from "../constants/ui";
+import { sendScanOrder } from "./sendScanOrder";
+import { sendScanIdent } from "./sendScanIdent";
 
 export const scanLastDataWork = async ({
   scanLastData,
@@ -41,20 +45,18 @@ export const scanLastDataWork = async ({
   const firstNewIdentResult: NewIdentResult | null =
     getNewIdentResult(firstScanResult);
 
-  const scaBody: ScanBody = {
-    data: scanLastData,
-    currentOrderNumber: undefined,
-    position: DEFAULT_POSITION,
-  };
-
   if (firstNewIdentResult) {
-    if (!trimData.startsWith("order")) {
+      if (!trimData.startsWith("order")) {
       setErrorMessage("Scanned object is not order");
       return;
     }
 
-    const responseScanData: ScanResult | null = await sendScan({
-      scaBody,
+    const scanOrderBody: ScanOrderBody = {
+      data: scanLastData,
+    };
+
+    const responseScanData: ScanResult | null = await sendScanOrder({
+      scanOrderBody,
       setErrorMessage,
     });
 
@@ -71,7 +73,7 @@ export const scanLastDataWork = async ({
       setLastScanResult(orderResult);
       processLastScanData({
         orderResult,
-        identScanData: firstNewIdentResult.identScanData,
+        newIdentResult: firstNewIdentResult,
         setNotAssignedPositions,
         setErrorMessage,
         setIdentAssignedNumber,
@@ -86,6 +88,7 @@ export const scanLastDataWork = async ({
   const firstOrderResult: OrderResult | null = getOrderResult(firstScanResult);
 
   if (firstOrderResult) {
+   
     if (isOrderResultFull(firstOrderResult)) {
       setErrorMessage("This order is full");
       return;
@@ -96,8 +99,13 @@ export const scanLastDataWork = async ({
       return;
     }
 
-    const responseScanData: ScanResult | null = await sendScan({
-      scaBody,
+     const scanIdentBody: ScanIdentBody = {
+      data: scanLastData,
+      currentOrderNumber: firstOrderResult.orderDB.order,
+     };
+
+    const responseScanData: ScanResult | null = await sendScanIdent({
+      scanIdentBody,
       setErrorMessage,
     });
 
@@ -110,7 +118,7 @@ export const scanLastDataWork = async ({
         setLastScanResult(lastNewIdentResult);
         processLastScanData({
           orderResult: firstOrderResult,
-          identScanData: lastNewIdentResult.identScanData,
+          newIdentResult: lastNewIdentResult,
           setNotAssignedPositions,
           setErrorMessage,
           setIdentAssignedNumber,
@@ -120,21 +128,25 @@ export const scanLastDataWork = async ({
         return;
       }
 
+     
+      console.log("scanLastDataWork responseScanData", responseScanData);
+
       const serialNumberResult: IdentResult | null =
         getSerialNumberResult(responseScanData);
 
       if (serialNumberResult) {
         setErrorMessage("This ident number  in other order");
-      } else {
+      } 
+    /*   else {
         setErrorMessage("Incorrect ident number or order was scanned");
-      }
+      }  */
     }
   }
 };
 
 const processLastScanData = async ({
   orderResult,
-  identScanData,
+  newIdentResult,
   setNotAssignedPositions,
   setErrorMessage,
   setIdentAssignedNumber,
@@ -142,7 +154,7 @@ const processLastScanData = async ({
   firstScanResult,
 }: {
   orderResult: OrderResult;
-  identScanData: string;
+  newIdentResult: NewIdentResult;
   setNotAssignedPositions: (data: number[]) => void;
   setErrorMessage: (val: string) => void;
   setIdentAssignedNumber: (Data: string) => void;
@@ -163,9 +175,10 @@ const processLastScanData = async ({
   }
 
   if (notAssignedPositions.length === 1) {
-    const scaBody: ScanBody = {
-      data: identScanData,
-      currentOrderNumber: orderResult.resultOrder.number,
+    const identAssignBody: IdentAssignBody = {
+      newIdentNumber: newIdentResult.newIdentNumber,
+      identScanData: newIdentResult.identScanData,
+      currentOrderNumber: orderResult.orderDB.order,
       position: DEFAULT_POSITION,
     };
     await assignIdentToOrder({
@@ -174,7 +187,7 @@ const processLastScanData = async ({
       setIdentAssignedNumber,
       setFirstScanResult,
       firstScanResult,
-      scaBody,
+      identAssignBody,
     });
   } else {
     setNotAssignedPositions(notAssignedPositions);
@@ -182,9 +195,9 @@ const processLastScanData = async ({
 };
 
 const getNotAssignedPositions = (orderResult: OrderResult) => {
-  const countItems = orderResult.resultOrder.countItems;
+  const countItems = orderResult.orderDB.countItems;
   const assignedSerialNumberPositions =
-    orderResult.assignedSerialNumberPositions;
+    orderResult.serialNumbers.map(item => item.position);
   const notAssignedPositions: number[] = [];
 
   for (let i = 0; i < countItems; i++) {

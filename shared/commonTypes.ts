@@ -1,62 +1,98 @@
-export type SerialNumber = {
+export type SerialNumberDB= {
   id: number;
   sn: string;
   scanId: number;
-  orderId: number | null;
+  orderId: number;
   position: number;
+  parentId: number | null;
 };
 
-export type Order = {
+export type SerialNumberChild= {
   id: number;
-  number: string;
-  details: string | null;
-  materials: string;
-  countItems: number;
-  scanId: number;
+  sn: string;
+  materials: string | null;
 };
+
+export type Component = {
+  materials: string;
+  details: string;
+  countItems: number;
+  isBatch: boolean;
+}
+
+export type ComponentDB = Component & {
+  id: number;
+}
+
+export type OrderBase = {
+  order: string,
+  details :string,
+  materials:string,
+  countItems: number,
+  isProduction: boolean,
+}
+
+
+
+export type OrderDB = OrderBase &{
+  id: number;
+  scanId: number;
+  status: string;
+};
+
+export type OrderResult = {
+   orderDB: OrderDB,
+   components: ComponentDB[],
+   serialNumbers: SerialNumberDB[],
+}
 
 export type ErrorResult = {
    errorMessage: string;
 }
 
-export type OrderResult = ErrorResult & {
-  resultOrder: Order;
-  assignedSerialNumberPositions: number[];
-  isIdentAddedToOrder: boolean;
+
+export type IdentResult =  {
+  serialNumberDB: SerialNumberDB;
+  orderResult: OrderResult;
+  children: SerialNumberChild[];
 };
 
-export type IdentResult = OrderResult & {
-  resultSerialNumber: SerialNumber;
-};
-
-export type NewIdentResult = ErrorResult & {
+export type NewIdentResult =  {
   newIdentNumber: string;
   identScanData: string;
 };
 
-export type ScanBody = {
+export type ScanOrderBody = {
+  data: string;
+  details?: string;
+};
+
+export type ScanHomeBody = {
+  data: string;
+  details?: string;
+};
+
+export type IdentAssignBody = {
+  newIdentNumber:string,
+  identScanData:string,
+  currentOrderNumber: string,
+  position: number,
+}
+
+export type ScanIdentBody = {
   data: string;
   details?: string;
   currentOrderNumber?: string;
-  position: number;
 };
 
-export type ItemsToShow = {
-    numberItem : string;
-    countAssignedSerialNumbers: number;
-    materials: string | null;
-    status: string| null;
-    assigned: string | null;
-    description : string | null;
-    info: string;
-    order: string | null;
-}
+export type ScanInstallBody = {
+  data: string;
+  parentSN: string;
+  materials: string;
+};
 
-export type AssignIdentToPositionArgs = {
-    position: number;
-    closeInfoCallback: () => void;
-    scanData: string;
-    currentOrderNumber: string;
-  };
+
+
+
 
 export type ScanResult = ErrorResult | OrderResult | IdentResult | NewIdentResult;

@@ -1,7 +1,7 @@
 import { getOrderResult, getSerialNumberResult, isScanResponseCorrect } from "../helpers/utils";
-import { IdentResult, ScanBody, ScanResult } from "../../shared/commonTypes";
+import { IdentAssignBody, IdentResult, ScanResult } from "../../shared/commonTypes";
 
-import { sendScan } from "./sendScan";
+import { sendIdentAssign } from "./sendIdentAssign";
 
 export const assignIdentToOrder = async ({
   setErrorMessage,
@@ -9,22 +9,22 @@ export const assignIdentToOrder = async ({
   setIdentAssignedNumber,
   setFirstScanResult,
   firstScanResult,
-  scaBody,
+  identAssignBody,
 }: {
   setErrorMessage: (val: string) => void;
   clearNotAssignedPositions: () => void;
   setIdentAssignedNumber: (Data: string) => void;
   setFirstScanResult: (data: ScanResult) => void;
   firstScanResult: ScanResult;
-  scaBody: ScanBody;
+  identAssignBody: IdentAssignBody;
 }) => {
-  const responseScanData: ScanResult | null = await sendScan({
-    scaBody,
+  const responseScanData: ScanResult | null = await sendIdentAssign({
+    identAssignBody,
     setErrorMessage,
   });
   console.log("======responseScanData", responseScanData);
 
-  if (isScanResponseCorrect(responseScanData)) {
+  if (isScanResponseCorrect(responseScanData, setErrorMessage)) {
     clearNotAssignedPositions();
    // setErrorMessage(responseScanData.errorMessage);
 
@@ -32,13 +32,12 @@ export const assignIdentToOrder = async ({
       getSerialNumberResult(responseScanData);
 
     if (serialNumberResult) {
-      setIdentAssignedNumber(serialNumberResult.resultSerialNumber.sn);
+      setIdentAssignedNumber(serialNumberResult.serialNumberDB.sn);
       const firstOrderResult = getOrderResult(firstScanResult);
 
       if (firstOrderResult) {
         // if we Start Scan from Order - renew it
-        const { resultSerialNumber, ...orderResult } = serialNumberResult;
-        setFirstScanResult(orderResult);
+         setFirstScanResult(serialNumberResult.orderResult);
       }
     }
   }

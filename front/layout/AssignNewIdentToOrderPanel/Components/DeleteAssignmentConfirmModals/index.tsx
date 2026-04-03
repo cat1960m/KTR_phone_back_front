@@ -27,7 +27,7 @@ export const DeleteAssignmentConfirmModals = ({
     console.log("firstScanResult", firstScanResult);
     const firstSerialNumberResult = getSerialNumberResult(firstScanResult);
 
-    const id = firstSerialNumberResult?.resultSerialNumber.id;
+    const id = firstSerialNumberResult?.serialNumberDB.id;
 
     console.log("handleDeleteAssignment id", id, `${URL}/sn/${id}`);
 

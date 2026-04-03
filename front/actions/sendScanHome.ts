@@ -1,41 +1,27 @@
 import { URL } from "@/constants/common";
-import { ScanBody, ScanResult } from "../../shared/commonTypes";
-import { addToQueue } from "@/workers/retryManager";
+import { ScanHomeBody, ScanResult } from "../../shared/commonTypes";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 import { isScanResponseCorrect } from "@/helpers/utils";
+import { setScanDataToASyncStorage } from "./setScanDataToASyncStorage";
 
-export const sendScan = async ({
+export const sendScanHome = async ({
   scaBody,
   setErrorMessage,
 }: {
-  scaBody: ScanBody;
+  scaBody: ScanHomeBody;
   setErrorMessage: (error: string) => void;
 }): Promise<ScanResult | null> => {
-  const setScanDataToASyncStorage = async (data: string) => {
-    let items = [];
-    const saved = await AsyncStorage.getItem("scans");
-
-    try {
-      items = saved ? JSON.parse(saved) : [];
-    } catch (error) {
-      console.log("Error", error?.toString());
-    }
-
-    items.push(data);
-
-    await AsyncStorage.setItem("scans", JSON.stringify(items));
-
-    addToQueue(data);
-  };
+  
   try {
     const token = await AsyncStorage.getItem("token");
 
-    const responseScan = await axios.post(`${URL}/scan`, scaBody, {
+    console.log("sendScanHome");
+    const responseScan = await axios.post(`${URL}/scan/home`, scaBody, {
       headers: { Authorization: `Bearer ${token}` },
     });
 
-    console.log("---responseScan", responseScan);
+    console.log("---responseScan", responseScan.data);
 
     isScanResponseCorrect(responseScan.data, setErrorMessage);
 

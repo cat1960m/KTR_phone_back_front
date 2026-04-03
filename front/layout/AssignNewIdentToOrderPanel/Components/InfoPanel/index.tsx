@@ -6,12 +6,12 @@ import {
 } from "@/helpers/utils";
 import {
   IdentResult,
-  ItemsToShow,
-  NewIdentResult,
+   NewIdentResult,
   OrderResult,
   ScanResult,
 } from "../../../../../shared/commonTypes";
 import { StyleSheet, Text, View } from "react-native";
+import { ItemsToShow } from "@/types/todo";
 
 const DEFAULT_ITEMS_TO_SHOW: ItemsToShow = {
   numberItem: "",
@@ -44,27 +44,27 @@ export const InfoPanel = ({ responseScanData }: Props) => {
   }
 
   if (orderResult) {
-    itemsToShow.numberItem = orderResult.resultOrder.number;
+    itemsToShow.numberItem = orderResult.orderDB.order;
 
     itemsToShow.countAssignedSerialNumbers =
-      orderResult.assignedSerialNumberPositions.length;
-    itemsToShow.materials = `${orderResult.resultOrder.materials}`;
+      orderResult.serialNumbers.length;
+    itemsToShow.materials = `${orderResult.orderDB.materials}`;
     itemsToShow.status = "In progress";
-    itemsToShow.assigned = `${itemsToShow.countAssignedSerialNumbers}/${orderResult.resultOrder.countItems}`;
-    itemsToShow.description = orderResult.resultOrder.details ?? "";
+    itemsToShow.assigned = `${itemsToShow.countAssignedSerialNumbers}/${orderResult.orderDB.countItems}`;
+    itemsToShow.description = orderResult.orderDB.details ?? "";
   }
 
   if (serialNumberResult) {
-    itemsToShow.numberItem = serialNumberResult.resultSerialNumber.sn;
+    itemsToShow.numberItem = serialNumberResult.serialNumberDB.sn;
     itemsToShow.info = itemsToShow.numberItem;
 
     itemsToShow.countAssignedSerialNumbers =
-      serialNumberResult.assignedSerialNumberPositions.length;
-    itemsToShow.materials = `${serialNumberResult.resultOrder.materials}`;
+      serialNumberResult.orderResult.serialNumbers.length;
+    itemsToShow.materials = `${serialNumberResult.orderResult.orderDB.materials}`;
     itemsToShow.status = "In progress";
     // itemsToShow.assigned = `${itemsToShow.countAssignedSerialNumbers}/${serialNumberResult.resultOrder.countItems}`;
-    itemsToShow.description = serialNumberResult.resultOrder.details ?? "";
-    itemsToShow.order = serialNumberResult.resultOrder.number;
+    itemsToShow.description = serialNumberResult.orderResult.orderDB.details ?? "";
+    itemsToShow.order = serialNumberResult.orderResult.orderDB.order;
   }
 
   return (

@@ -1,8 +1,9 @@
 import { getNewIdentResult, getOrderResult } from "../helpers/utils";
 import {
+  IdentAssignBody,
   NewIdentResult,
   OrderResult,
-  ScanBody,
+   ScanIdentBody,
   ScanResult,
 } from "../../shared/commonTypes";
 
@@ -35,23 +36,27 @@ export const applySelectedPosition = async ({
 
   let identScanData = "";
   let orderNumber = "";
+  let identNumber = "";
 
   if (firstNewIdentResult && lastOrderResult) {
     identScanData = firstNewIdentResult.identScanData;
-    orderNumber = lastOrderResult.resultOrder.number;
+    identNumber = firstNewIdentResult.newIdentNumber;
+    orderNumber = lastOrderResult.orderDB.order;
   }
 
   if (firstOrderResult && lastNewIdentResult) {
     identScanData = lastNewIdentResult.identScanData;
-    orderNumber = firstOrderResult.resultOrder.number;
+    identNumber = lastNewIdentResult.newIdentNumber;
+    orderNumber = firstOrderResult.orderDB.order;
   }
 
-  if (!identScanData || !orderNumber) {
+  if (!identScanData || !orderNumber || !identNumber) {
     return;
   }
 
-  const scaBody: ScanBody = {
-    data: identScanData,
+  const identAssignBody: IdentAssignBody = {
+    newIdentNumber: identNumber,
+    identScanData: identScanData,
     currentOrderNumber: orderNumber,
     position,
   };
@@ -62,6 +67,6 @@ export const applySelectedPosition = async ({
     setIdentAssignedNumber,
     setFirstScanResult,
     firstScanResult,
-    scaBody,
+    identAssignBody,
   });
 };
