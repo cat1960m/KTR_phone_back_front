@@ -134,6 +134,62 @@
       "when": 1775211704309,
       "tag": "0018_freezing_romulus",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1775368194286,
+      "tag": "0019_chubby_outlaw_kid",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1775368700423,
+      "tag": "0020_clean_lily_hollister",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1775369909796,
+      "tag": "0021_dry_the_spike",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1775824641395,
+      "tag": "0022_jittery_hiroim",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1775825426553,
+      "tag": "0023_faithful_nocturne",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1775825958249,
+      "tag": "0024_free_famine",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1775975319407,
+      "tag": "0025_gigantic_pixie",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1776088606518,
+      "tag": "0026_spotty_captain_britain",
+      "breakpoints": true
     }
   ]
 }

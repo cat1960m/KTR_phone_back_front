@@ -1,0 +1,1 @@
+ALTER TABLE "batches" ALTER COLUMN "count" SET NOT NULL;

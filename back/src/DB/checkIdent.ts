@@ -1,34 +1,29 @@
-import { ScanCreate } from "../definitions";
-import { db } from ".";
-import { orders, scans, serialNumbers, components } from "./schema";
-import { eq } from "drizzle-orm";
 import { Response } from "express";
-import {
-  IdentResult,
-  NewIdentResult,
-  SerialNumberDB,
-} from "../../../shared/commonTypes";
-import { getIdentResult, getSerialNumberDBByIdentNumber } from "./helpers";
+import { NewIdentResult, SerialNumberN } from "../../../shared/commonTypes";
+import { getIdentResultN, getSerialNumberNByIdentNumber } from "./helpers";
+import { assignIdent } from "./assignIdent";
+import { RequestExt, ScanCreate } from "../definitions";
 type SaveScanIdentArgs = {
   identNumber: string;
   currentOrderNumber: string | null;
+  selectedPosition: number | null;
   scanData: string;
   res: Response;
-  // position: number;
+  user?: string;
 };
-
 
 export const checkIdent = async ({
   identNumber,
   currentOrderNumber,
+  selectedPosition,
   scanData,
   res,
-  // position,
+  user,
 }: SaveScanIdentArgs) => {
-  console.log("check scan")
-  
+  console.log("-check ident");
 
-  const serialNumberFound: SerialNumberDB | null = await getSerialNumberDBByIdentNumber(identNumber);
+  const serialNumberFound: SerialNumberN | null =
+    await getSerialNumberNByIdentNumber(identNumber);
 
   if (!serialNumberFound) {
     const newIdentResult: NewIdentResult = {
@@ -36,17 +31,34 @@ export const checkIdent = async ({
       identScanData: scanData,
     };
 
+  //  console.log("checkIdent newIdentResult=", newIdentResult);
+
+    if (currentOrderNumber && selectedPosition && user) {
+      const scanCreate: ScanCreate = {
+        data: scanData,
+        details: "",
+        email: user,
+      };
+      await assignIdent({
+        currentOrderNumber,
+        identNumber,
+        selectedPosition: selectedPosition,
+        scanCreate,
+        res,
+      });
+      return;
+    }
+
     return res.status(200).json(newIdentResult);
   }
 
   if (currentOrderNumber) {
     return res.status(200).json({
-      errorMessage: `This serial number ${identNumber} already in order`,
+      errorMessage: `This serial number ${identNumber} already in order!`,
     });
   }
 
-  const identResult = await getIdentResult({
-    orderDB: null,
+  const identResult = await getIdentResultN({
     serialNumber: serialNumberFound,
   });
 
@@ -56,7 +68,7 @@ export const checkIdent = async ({
     });
   }
 
-  console.log("ident ", identResult)
+  console.log("check ident ", identResult);
 
   return res.status(200).json(identResult);
 };

@@ -1,90 +1,118 @@
 import { ScanCreate } from "../definitions";
 import { db } from ".";
-import { orders, scans, serialNumbers, components } from "./schema";
-import { eq } from "drizzle-orm";
+import { scans, serialNumberNs } from "./schema";
 import { Response } from "express";
+
 import {
-  IdentResult,
-  OrderResult,
-  OrderDB,
-  SerialNumberDB,
-  SerialNumberChild,
-} from "../../../shared/commonTypes";
-import { getIdentResult, getOrderDBbyOrderNumber, getSerialNumberDBByIdentNumber } from "./helpers";
+  getIdentResultN,
+  getOrderResultN,
+  getSerialNumberNByIdentNumber,
+} from "./helpers";
+
+import { OrderResultN } from "../../../shared/commonTypes";
+
 type AssignIdentArgs = {
   identNumber: string;
   currentOrderNumber: string;
+  selectedPosition: number;
   scanCreate: ScanCreate;
   res: Response;
-  position: number;
 };
 
 export const assignIdent = async ({
   identNumber,
   currentOrderNumber,
+  selectedPosition,
   scanCreate,
   res,
-  position,
 }: AssignIdentArgs) => {
+  const errorJson = { errorMessage: "Can not assign ident to order" };
+  try {
+    const serialNumberFound = await getSerialNumberNByIdentNumber(identNumber);
 
+    if (serialNumberFound) {
+      return res.status(200).json({
+        errorMessage: `This serial number ${identNumber} already in  order`,
+      });
+    }
 
-  const serialNumberFound =  await getSerialNumberDBByIdentNumber(identNumber);
-
-  if (serialNumberFound) {
-    return res.status(200).json({
-      errorMessage: `This serial number ${identNumber} already in  order`,
+    const currentOrder: OrderResultN | null = await getOrderResultN({
+      orderNumber: currentOrderNumber,
+      selectedPosition
     });
-  }
 
-  const currentOrder = await getOrderDBbyOrderNumber(currentOrderNumber)
-  
-  if (!currentOrder) {
-    return res.status(200).json({
-      errorMessage: `in db no order with number ${currentOrderNumber}`,
+    if (!currentOrder) {
+      return res.status(200).json({
+        errorMessage: `in db no order with number ${currentOrderNumber}`,
+      });
+    }
+
+    const orderComponentInfoWIthSelectedPosition =
+      currentOrder.orderComponentInfoList.find(
+        (item) => item.position === selectedPosition,
+      );
+
+   // console.log("orderComponentInfoWIthMaterialNumber=", orderComponentInfoWIthSelectedPosition)
+
+    const assignedSNwithSelectedPositionCount =
+      currentOrder.assignedSerialNumbers.filter(
+        (item) => item.materialNumber === orderComponentInfoWIthSelectedPosition?.materialNumber,
+      ).length;
+
+  //  console.log(" assignedSNwithSelectedPositionCount =", assignedSNwithSelectedPositionCount)
+
+    const canBeAssignedToMaterialNumber =
+      !!orderComponentInfoWIthSelectedPosition &&
+      assignedSNwithSelectedPositionCount <
+        orderComponentInfoWIthSelectedPosition.countItems;
+
+    if (!canBeAssignedToMaterialNumber) {
+      return res.status(200).json({
+        errorMessage: `Can not add ident ${identNumber} to selected position ${selectedPosition} because it is full`,
+      });
+    }
+
+    const resultScan = await db.insert(scans).values(scanCreate).returning();
+  //  console.log("scan save result", resultScan[0]);
+
+    const resultSerialNumber = await db
+      .insert(serialNumberNs)
+      .values({
+        sn: identNumber,
+        scanId: resultScan[0].id,
+        orderId: currentOrder.orderData.id,
+        status: currentOrder.orderData.status,
+        materialId: orderComponentInfoWIthSelectedPosition.materialId,
+      })
+      .returning();
+
+    if (!resultSerialNumber.length) {
+      return res.status(500).json(errorJson);
+    }
+
+    const newSerialNumber = resultSerialNumber[0];
+
+  //  console.log("newSerialNumber=", newSerialNumber)
+
+    const identResult = await getIdentResultN({
+      serialNumber: {
+        ...newSerialNumber,
+        materialNumber: orderComponentInfoWIthSelectedPosition.materialNumber,
+        materialDetails: orderComponentInfoWIthSelectedPosition.materialDetails,
+      }
+
     });
+
+  //  console.log("identResult =", identResult)
+
+    if (!identResult) {
+      return res.status(500).json(errorJson);
+    }
+
+    console.log("assignIdent Ident result =", identResult);
+
+    return res.status(200).json(identResult);
+  } catch {
+    return res.status(500).json(errorJson);
   }
-
-  const orderSerialNumbersFound = await db
-    .select()
-    .from(serialNumbers)
-    .where(eq(serialNumbers.orderId, currentOrder.id));
-
-  const countAssignedSerialNumbers = orderSerialNumbersFound.length;
-
-  if (countAssignedSerialNumbers >= currentOrder.countItems) {
-    return res.status(200).json({
-      errorMessage: `Can not add ident ${identNumber} to order ${currentOrder.order} because order is full`,
-    });
-  }
-
-  const resultScan = await db.insert(scans).values(scanCreate).returning();
-  console.log("scan save result", resultScan[0]);
-
-  const resultSerialNumber = await db
-    .insert(serialNumbers)
-    .values({
-      sn: identNumber,
-      scanId: resultScan[0].id,
-      orderId: currentOrder.id,
-      position,
-    })
-    .returning();
-
-  const newSerialNumber: SerialNumberDB = resultSerialNumber[0];
-
-  const identResult = await getIdentResult({
-    serialNumber: newSerialNumber,
-    orderDB: currentOrder,
-  });
-
-  if(!identResult) {
-    return res.status(500).json({
-      errorMessage: `Incorrect data`,
-    });
-  }
-
-  console.log("Ident result", identResult);
-
-  return res.status(200).json(identResult);
 };
-

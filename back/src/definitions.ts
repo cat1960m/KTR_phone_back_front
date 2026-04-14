@@ -1,6 +1,6 @@
 import { ZodError, z } from "zod";
 import { Request, Response } from "express";
-import { Component, OrderBase } from "../../shared/commonTypes";
+
 
 export class ValidationError extends Error {
   status = 400;
@@ -17,9 +17,7 @@ export type RequestExt = Request & {
   user: any;
 };
 
-export interface IdentFromScan{
-  ident: string,
-}
+
 
 
 
@@ -29,8 +27,24 @@ export interface ScanCreate {
     details?: string,
 }
 
-export type  OrderFromScan = OrderBase & {
-  components: Component[],
+
+
+
+export type  OrderFromScanN = {
+  orderNumber: string;
+  isProduction: boolean;
+  status: string;
+  items: {
+    main: ComponentN;
+    position: number;
+    children: ComponentN[];
+  }[]
+}
+export type ComponentN = {
+  materialNumber: string;
+  materialDetails: string;
+  countItems: number;
+  isBatch: boolean;
 }
 
 

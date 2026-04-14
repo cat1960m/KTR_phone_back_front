@@ -1,103 +1,256 @@
 import { db } from ".";
-import { orders, scans, serialNumbers, components } from "./schema";
+import {
+  orderNs,
+  batches,
+  orderComponents,
+  materials,
+  serialNumberNs,
+  materialComponentsN,
+} from "./schema";
 import { eq } from "drizzle-orm";
 import {
-  IdentResult,
-  OrderResult,
-  OrderDB,
-  SerialNumberDB,
-  SerialNumberChild,
+  OrderResultN,
+  SerialNumberN,
+  IdentResultN,
+  OrderData,
+  Batch,
 } from "../../../shared/commonTypes";
 
-export const getIdentResult = async ({
-  orderDB,
+export const getIdentResultN = async ({
   serialNumber,
 }: {
-  orderDB: OrderDB | null;
-  serialNumber: SerialNumberDB;
-}): Promise<IdentResult | null> => {
-  let orderDBResult = orderDB;
+  serialNumber: SerialNumberN;
+}): Promise<IdentResultN | null> => {
+  const orderResult = await getOrderResultN({
+    orderId: serialNumber.orderId,
+    materialNumber: serialNumber.materialNumber,
+    selectedPosition: null
+  });
 
-  if (!orderDB) {
-    orderDBResult = await getOrderDBbyId(serialNumber.orderId);
-  }
-
-  if (!orderDBResult) {
+  if (!orderResult) {
     return null;
   }
 
-  const orderResult: OrderResult = await getOrderResult(orderDBResult);
-
-  const children: SerialNumberChild[] = await db
+  const children = await db
     .select({
-      id: serialNumbers.id,
-      sn: serialNumbers.sn,
-      materials: orders.materials,
+      serialNumberId: serialNumberNs.id,
+      sn: serialNumberNs.sn,
+      materialNumber: materials.number,
     })
-    .from(serialNumbers)
-    .leftJoin(orders, eq(serialNumbers.orderId, orders.id))
-    .where(eq(serialNumbers.parentId,  serialNumber.id))
+    .from(serialNumberNs)
+    .leftJoin(materials, eq(serialNumberNs.materialId, materials.id))
+    .where(eq(serialNumberNs.parentId, serialNumber.id));
 
-  const identResult: IdentResult = {
-    serialNumberDB: serialNumber,
+
+
+  //console.log("getIdentResultN children", children);
+
+  const orderResultComponents = await db
+    .select({
+      materialNumber: materials.number,
+      materialId: orderComponents.materialId,
+    })
+    .from(orderComponents)
+    .leftJoin(materials, eq(orderComponents.materialId, materials.id))
+    .where(eq(orderComponents.orderId, orderResult.orderData.id));
+
+  //console.log("getIdentResultN orderResultComponents", orderResultComponents);
+
+  const serialNumberOrderComponent = orderResultComponents.find(
+    (item) => item.materialNumber === serialNumber.materialNumber,
+  );
+ // console.log(
+ //  "getIdentResultN serialNumberOrderComponent",
+ //   serialNumberOrderComponent,
+ // );
+
+  if (!serialNumberOrderComponent) {
+    return null;
+  }
+
+  const materialComponentInfoList = await db
+    .select({
+      materialId: materialComponentsN.materialId,
+      materialNumber: materials.number,
+      materialDetails: materials.details,
+      countItems: materialComponentsN.countItems,
+      isBatch: materials.isBatch,
+    })
+    .from(materialComponentsN)
+    .leftJoin(materials, eq(materialComponentsN.materialId, materials.id))
+    .where(
+      eq(
+        materialComponentsN.parentMaterialId,
+        serialNumberOrderComponent.materialId,
+      ),
+    );
+
+  console.log(
+    "getIdentResultN materialComponentInfoList",
+    materialComponentInfoList,
+  );
+
+  const batchesList = await db.select({
+batchId: batches.id,
+  batchName:batches.name,
+  batchCount: batches.count,
+  materialNumber: materials.number
+  }).from(batches)
+    .leftJoin(materials, eq(batches.materialId, materials.id))
+    .where(eq(batches.serialNumberId, serialNumber.id));
+
+  const identResult: IdentResultN = {
+    serialNumber,
     orderResult,
-    children,
+    children: children.map((child) => ({
+      ...child,
+      materialNumber: child.materialNumber ?? "",
+    })),
+    materialComponentInfoList: materialComponentInfoList.map((item) => ({
+      ...item,
+      materialNumber: item.materialNumber ?? "",
+      materialDetails: item.materialDetails ?? "",
+      isBatch: item.isBatch ?? false,
+    })),
+    batches: batchesList.map(item => ({
+        ...item,
+        materialNumber: item.materialNumber ?? "",
+    }))
   };
+
+  console.log("getIdentResultN identResult", identResult);
   return identResult;
 };
 
-export const getOrderResult = async (
-  orderDB: OrderDB,
-): Promise<OrderResult> => {
-  const orderSerialNumbers = await db
-    .select()
-    .from(serialNumbers)
-    .where(eq(serialNumbers.orderId, orderDB.id));
+export const getOrderResultN = async ({
+  orderNumber,
+  orderId,
+  selectedPosition,
+  materialNumber,
+}: {
+  orderNumber?: string;
+  orderId?: number;
+  selectedPosition: number | null;
+  materialNumber?: string;
+}): Promise<OrderResultN | null> => {
+  let ordersFound = null;
 
-  //const positionList = newOrderSerialNumbersFound.map(item => item.position )
+  if (orderNumber) {
+    ordersFound = await db
+      .select()
+      .from(orderNs)
+      .where(eq(orderNs.orderNumber, orderNumber));
+  } else if (orderId) {
+    ordersFound = await db
+      .select()
+      .from(orderNs)
+      .where(eq(orderNs.id, orderId));
+  }
 
-  const componentsDB = await db
-    .select()
-    .from(components)
-    .where(eq(components.orderId, orderDB.id));
+  if (!ordersFound?.length) {
+    return null;
+  }
+  const orderFound: OrderData = ordersFound[0];
 
-  const order: OrderResult = {
-    orderDB,
-    components: componentsDB,
-    serialNumbers: orderSerialNumbers,
-  };
-  return order;
-};
+  //console.log("getOrderResultN orderFound", orderFound);
 
-export const getOrderDBbyId = async (
-  orderId: number,
-): Promise<OrderDB | null> => {
-  const ordersFound = await db
-    .select()
-    .from(orders)
-    .where(eq(orders.id, orderId));
+  const orderComponentsFound = await db
+    .select({
+      position: orderComponents.position,
+      materialId: orderComponents.materialId,
+      materialNumber: materials.number,
+      materialDetails: materials.details,
+      countItems: orderComponents.countItems,
+      isBatch: materials.isBatch,
+    })
+    .from(orderComponents)
+    .leftJoin(materials, eq(orderComponents.materialId, materials.id))
+    .where(eq(orderComponents.orderId, orderFound.id));
 
-  return ordersFound.length ? ordersFound[0] : null;
-};
+ // console.log("getOrderResultN orderComponentsFound", orderComponentsFound);
 
-export const getOrderDBbyOrderNumber = async (
-  orderNumber: string,
-): Promise<OrderDB | null> => {
-  const ordersFound = await db
-    .select()
-    .from(orders)
-    .where(eq(orders.order, orderNumber));
-
-  return ordersFound.length ? ordersFound[0] : null;
-};
-
-export const getSerialNumberDBByIdentNumber = async (identNumber: string) : Promise<SerialNumberDB | null>=> {
   const serialNumbersFound = await db
-    .select()
-    .from(serialNumbers)
-    .where(eq(serialNumbers.sn, identNumber));
+    .select({
+      id: serialNumberNs.id,
+      sn: serialNumberNs.sn,
 
-  return  serialNumbersFound.length
-    ? serialNumbersFound[0]
+      scanId: serialNumberNs.scanId,
+      orderId: serialNumberNs.orderId,
+      parentId: serialNumberNs.parentId,
+      materialId: serialNumberNs.materialId,
+      materialNumber: materials.number,
+      materialDetails: materials.details,
+      status: serialNumberNs.status,
+      customerSN: serialNumberNs.customerSN,
+      supplierSN: serialNumberNs.supplierSN
+    })
+    .from(serialNumberNs)
+    .leftJoin(materials, eq(serialNumberNs.materialId, materials.id))
+    .where(eq(serialNumberNs.orderId, orderFound.id));
+
+//  console.log("getOrderResultN serialNumbersFound", serialNumbersFound);
+
+  const orderComponentInfoList = orderComponentsFound.map((item) => ({
+    ...item,
+    materialNumber: item.materialNumber ?? "",
+    materialDetails: item.materialDetails ?? "",
+    isBatch: item.isBatch ?? false,
+  }));
+
+ // console.log("getOrderResultN orderComponentInfoList", orderComponentInfoList);
+
+  const getSelectedPosition = (materialNumber?: string) => {
+    return materialNumber
+      ? (orderComponentInfoList.find(
+          (item) => item.materialNumber === materialNumber,
+        )?.position ?? null)
+      : selectedPosition;
+  };
+
+  const orderResultN: OrderResultN = {
+    orderData: orderFound,
+    orderComponentInfoList,
+    assignedSerialNumbers: serialNumbersFound.map((item) => ({
+      ...item,
+      materialNumber: item.materialNumber ?? "",
+      materialDetails: item.materialDetails ?? "",
+    })),
+    selectedPosition:
+      orderComponentInfoList.length === 1
+        ? orderComponentInfoList[0].position
+        : getSelectedPosition(materialNumber),
+  };
+  console.log("getOrderResultN final", orderResultN);
+
+  return orderResultN;
+};
+
+export const getSerialNumberNByIdentNumber = async (
+  identNumber: string,
+): Promise<SerialNumberN | null> => {
+  const serialNumbersFound = await db
+    .select({
+      id: serialNumberNs.id,
+      sn: serialNumberNs.sn,
+      scanId: serialNumberNs.scanId,
+      orderId: serialNumberNs.orderId,
+      parentId: serialNumberNs.parentId,
+      materialId: serialNumberNs.materialId,
+      materialNumber: materials.number,
+      materialDetails: materials.details,
+      status: serialNumberNs.status,
+      customerSN: serialNumberNs.customerSN,
+      supplierSN: serialNumberNs.supplierSN
+    })
+    .from(serialNumberNs)
+    .leftJoin(materials, eq(serialNumberNs.materialId, materials.id))
+    .where(eq(serialNumberNs.sn, identNumber));
+
+  return serialNumbersFound.length
+    ? {
+        ...serialNumbersFound[0],
+        materialNumber: serialNumbersFound[0].materialNumber ?? "",
+        materialDetails: serialNumbersFound[0].materialDetails ?? "",
+      }
     : null;
 };

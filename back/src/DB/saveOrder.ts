@@ -1,86 +1,175 @@
-import {
-  OrderFromScan,
-  ScanCreate,
-} from "../definitions";
+import { ComponentN,  ScanCreate } from "../definitions";
 import { db } from "../DB";
-import { orders, scans, serialNumbers, components } from "./schema";
+import {
+  scans,
+  orderNs,
+  orderComponents,
+  materials,
+  materialComponentsN,
+} from "./schema";
 import { eq } from "drizzle-orm";
 import { Response } from "express";
-import { OrderResult,  OrderDB} from "../../../shared/commonTypes";
-import { getOrderDBbyOrderNumber, getOrderResult } from "./helpers";
+import { OrderResultN } from "../../../shared/commonTypes";
+import { getOrderResultN } from "./helpers";
+import { parseScanObjectNew } from "../utils/common";
+import { assignIdent } from "./assignIdent";
 
 type Props = {
-  orderFromScan: OrderFromScan
+  scanTrimData: string;
   scanCreate: ScanCreate;
   res: Response;
-}
+  scanCreateIdent?: ScanCreate;
+  newIdentNumber?: string;
+};
+
+const getMaterialId = async (component: ComponentN): Promise<number | null> => {
+  try {
+    let materialId: number | null = null;
+
+    const foundMaterial = await db
+      .select()
+      .from(materials)
+      .where(eq(materials.number, component.materialNumber));
+    if (!foundMaterial.length) {
+      const material = await db
+        .insert(materials)
+        .values({
+          number: component.materialNumber,
+          details: component.materialDetails,
+          isBatch: component.isBatch,
+        })
+        .returning();
+      materialId = material[0].id;
+    } else {
+      materialId = foundMaterial[0].id;
+    }
+
+    return materialId;
+  } catch {
+    return null;
+  }
+};
 
 export const saveOrder = async ({
-  orderFromScan,
+  scanTrimData,
   scanCreate,
   res,
+  scanCreateIdent,
+  newIdentNumber,
 }: Props) => {
-  
+  const errorJson = { errorMessage: "Can not add order to DB" };
 
-  const {order:orderNumber} = orderFromScan;
-
-    const orderFound: OrderDB | null = await getOrderDBbyOrderNumber(orderNumber)
-
-  if (orderFound) {
-    const orderResult = await getOrderResult(orderFound)
-
-    return res.status(200).json(orderResult);
-  } else {
-    const resultScanOrder = await db
-      .insert(scans)
-      .values(scanCreate)
-      .returning();
-    console.log("scan save result", resultScanOrder[0]);
-
-    if(!resultScanOrder) {
-      return res.status(500).json("Can not add order toDB");
+  try {
+    const orderFromScan = parseScanObjectNew(scanTrimData);
+    if (!orderFromScan) {
+      return res.status(200).json({ errorMessage: "Incorrect type data order" });
     }
 
-    const resultOrder: OrderDB[] = await db
-      .insert(orders)
-      .values({
-        order: orderFromScan.order,
-        details: orderFromScan.details,
-        materials: orderFromScan.materials,
-        countItems: orderFromScan.countItems,
-        isProduction: orderFromScan.isProduction,
-        status: orderFromScan.isProduction ? "in progress" : "open",
-        scanId: resultScanOrder[0].id,
-      })
-      .returning();
+    console.log("orderFromScan", orderFromScan);
+    const { orderNumber } = orderFromScan;
 
-    const orderDB = resultOrder.length? resultOrder[0]: null;
+    let orderResultN: OrderResultN | null = await getOrderResultN({
+      orderNumber,
+      selectedPosition: null,
+    });
 
-    if(!orderDB){
-      return res.status(500).json("Can not add order toDB");
+    if (!orderResultN) {
+      const resultScanOrder = await db
+        .insert(scans)
+        .values(scanCreate)
+        .returning();
+    //  console.log("scan save result", resultScanOrder[0]);
+
+      if (!resultScanOrder) {
+        return res.status(500).json(errorJson);
+      }
+
+      const resultOrder = await db
+        .insert(orderNs)
+        .values({
+          orderNumber: orderFromScan.orderNumber,
+          isProduction: orderFromScan.isProduction,
+          status: orderFromScan.status, //isProduction ? "in progress" : "open",
+          scanId: resultScanOrder[0].id,
+        })
+        .returning();
+
+      const orderDB = resultOrder.length ? resultOrder[0] : null;
+
+      if (!orderDB) {
+        return res.status(500).json(errorJson);
+      }
+
+      for (let i = 0; i < orderFromScan.items.length; i++) {
+        const item = orderFromScan.items[i];
+        const main: ComponentN = item.main;
+        const position = item.position;
+        const children: ComponentN[] = item.children;
+        let parentMaterialId: number | null = await getMaterialId(main);
+
+        if (!parentMaterialId) {
+          return res.status(500).json(errorJson);
+        }
+
+        await db.insert(orderComponents).values({
+          position: position,
+          materialId: parentMaterialId,
+          countItems: main.countItems,
+          orderId: orderDB.id,
+        });
+
+     //   console.log("add order i=", i, "children.length=", children.length);
+
+        for (let j = 0; j < children.length; j++) {
+          const child = children[j];
+          let childMaterialId: number | null = await getMaterialId(child);
+
+          if (!childMaterialId) {
+            return res.status(500).json(errorJson);
+          }
+
+          await db.insert(materialComponentsN).values({
+            materialId: childMaterialId,
+            countItems: child.countItems,
+            parentMaterialId,
+          });
+        }
+      }
+
+   //   console.log("new order save result", resultOrder[0]);
+
+      const newOrderResultN: OrderResultN | null = await getOrderResultN({
+        orderNumber,
+        selectedPosition: null
+      });
+
+      if (!newOrderResultN) {
+        return res.status(500).json(errorJson);
+      }
+
+ //     console.log("save order newOrderResultN=", newOrderResultN);
+      orderResultN = newOrderResultN;
     }
 
-      const promises :Promise<any>[] = [];
-      
-      for(let i=0; i< orderFromScan.components.length; i++) {
-        const component = orderFromScan.components[i];
-       
-        await db
-          .insert(components)
-          .values({
-            details: component.details,
-            materials: component.materials,
-            countItems: component.countItems,
-            isBatch: component.isBatch,
-            orderId: resultOrder[0].id
-           })
-       }
-       await Promise.all(promises);
+    if (
+      newIdentNumber &&
+      scanCreateIdent &&
+      orderResultN.orderComponentInfoList.length === 1
+    ) {
+      await assignIdent({
+        identNumber: newIdentNumber,
+        currentOrderNumber: orderResultN.orderData.orderNumber,
+        scanCreate: scanCreateIdent,
+        res,
+        selectedPosition: orderResultN.orderComponentInfoList[0].position,
+      });
+      return;
+    }
 
-    console.log("new order save result", resultOrder[0]);
+    console.log("save order - orderResultN", orderResultN)
 
-    const orderResult: OrderResult = await getOrderResult(orderDB)
-
-    return res.status(200).json(orderResult);
+    return res.status(200).json(orderResultN);
+  } catch {
+    return res.status(500).json(errorJson);
   }
 };
