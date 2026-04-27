@@ -1,8 +1,8 @@
 import {
   ErrorResult,
-  IdentResult,
+  IdentResultN,
   NewIdentResult,
-  OrderResult,
+  OrderResultN,
   ScanResult,
 } from "../../shared/commonTypes";
 
@@ -13,14 +13,20 @@ export const getNewIdentResult = (
 
 export const getOrderResult = (
   result: ScanResult | null,
-): OrderResult | null => (result && "orderDB" in result ? result : null);
+): OrderResultN | null => (result && "orderData" in result ? result : null);
 
 export const getSerialNumberResult = (
   result: ScanResult | null,
-): IdentResult | null => (result && "serialNumberDB" in result ? result : null);
+): IdentResultN | null => (result && "serialNumber" in result ? result : null);
 
-export const isOrderResultFull = (orderResult: OrderResult) => {
-  return orderResult.orderDB.countItems <= orderResult.serialNumbers.length;
+export const isOrderResultFull = (orderResult: OrderResultN, selectedPosition: number) => {
+  const selComponentInfo = orderResult.orderComponentInfoList.find(item => item.position === selectedPosition);
+  if(!selComponentInfo) {
+    return true;
+  }
+   console.log("isOrderResultFull selComponentInfo", selComponentInfo);
+  const assigned = orderResult.assignedSerialNumbers.filter(item => item.materialId === selComponentInfo.materialId);
+  return assigned.length >= selComponentInfo.countItems;
 };
 
 export const isScanResponseCorrect = (

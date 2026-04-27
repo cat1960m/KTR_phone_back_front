@@ -30,13 +30,12 @@ const LoginScreen: React.FC = () => {
     let result: any;
     try {
       result = await axios.post(`${URL}/login`, { email, password });
-      console.log("result", result);
-      if (result.data?.token) {
+       if (result.data?.token) {
         await AsyncStorage.setItem("token", result.data.token);
         Keyboard.dismiss();
         setToken(result.data.token);
         setCurrentToken(result.data?.token ?? "");
-        router.push("/scanner");
+        router.push("/scanner"); //vremenno
         setEmailError("");
         setPasswordError("");
       }

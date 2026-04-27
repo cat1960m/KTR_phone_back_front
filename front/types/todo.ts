@@ -9,6 +9,10 @@ export type ItemsToShow = {
     order: string | null;
 }
 
+export type ErrorResult = {
+   errorMessage: string;
+}
+
 /* export type SerialNumber = {
   id: number;
   sn: string;

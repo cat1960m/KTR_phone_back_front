@@ -16,12 +16,11 @@ export const sendScanHome = async ({
   try {
     const token = await AsyncStorage.getItem("token");
 
-    console.log("sendScanHome");
-    const responseScan = await axios.post(`${URL}/scan/home`, scaBody, {
+     const responseScan = await axios.post(`${URL}/scan/home`, scaBody, {
       headers: { Authorization: `Bearer ${token}` },
     });
 
-    console.log("---responseScan", responseScan.data);
+    console.log("---sendScanHome responseScan", responseScan.data);
 
     isScanResponseCorrect(responseScan.data, setErrorMessage);
 

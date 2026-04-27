@@ -1,6 +1,6 @@
 import { URL } from "@/constants/common";
 import {
-  IdentAssignBody,
+  IdentAssignBodyN,
   ScanResult,
 } from "../../shared/commonTypes";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -11,7 +11,7 @@ export const sendIdentAssign = async ({
   identAssignBody,
   setErrorMessage,
 }: {
-  identAssignBody: IdentAssignBody;
+  identAssignBody: IdentAssignBodyN;
   setErrorMessage: (error: string) => void;
 }): Promise<ScanResult | null> => {
   try {
@@ -21,8 +21,7 @@ export const sendIdentAssign = async ({
       headers: { Authorization: `Bearer ${token}` },
     });
 
-    console.log("---responseScan", responseScan);
-
+   
     isScanResponseCorrect(responseScan.data, setErrorMessage);
 
     // await AsyncStorage.removeItem("scans");

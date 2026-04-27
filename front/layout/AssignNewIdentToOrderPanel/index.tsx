@@ -1,5 +1,4 @@
-import { applySelectedPosition } from "@/actions/applySelectedPosition";
-import { COMMON_PADDING } from "@/constants/ui";
+import { COMMON_PADDING, DEFAULT_POSITION } from "@/constants/ui";
 import {
   getNewIdentResult,
   getOrderResult,
@@ -34,44 +33,49 @@ export const AssignNewIdentToOrderPanel = ({
   clearScanLastData,
 }: Props) => {
   const [lastScanResult, setLastScanResult] = useState<ScanResult | null>(null);
+  const [selectedPosition, setSelectedPosition] = useState<number | null>(null);
 
-  const [notAssignedPositions, setNotAssignedPositions] = useState<number[]>(
-    [],
-  );
   const [identAssignedNumber, setIdentAssignedNumber] = useState("");
 
   useEffect(() => {
-    if (scanLastData) {
+    const firstOrderResult = getOrderResult(firstScanResult);
+
+    if(firstOrderResult) {
+     // setSelectedPosition(null);
+    }
+
+  }, [firstScanResult]);
+
+  useEffect(() => {
+    const changeLastScanResult = (result: ScanResult | null) => {
+      setLastScanResult(result);
+    };
+    if (scanLastData && selectedPosition) {
       console.log("----scanData", scanLastData);
       scanLastDataWork({
         scanLastData,
         firstScanResult,
         setErrorMessage,
-        setLastScanResult,
-        setNotAssignedPositions,
+        setLastScanResult: changeLastScanResult,
         setIdentAssignedNumber,
         setFirstScanResult,
+        selectedPosition,
       });
     }
-  }, [scanLastData]);
+  }, [scanLastData, selectedPosition, firstScanResult, setErrorMessage, setFirstScanResult]);
 
   const firstNewIdentResult = getNewIdentResult(firstScanResult);
   const firstOrderResult = getOrderResult(firstScanResult);
   const firstSerialNumberResult = getSerialNumberResult(firstScanResult);
 
-  const isNotFullOrder =
-    firstOrderResult && !isOrderResultFull(firstOrderResult);
+  const lastOrderResult = lastScanResult && getOrderResult(lastScanResult);
+
+  const isScanIdentShown =
+    firstOrderResult && selectedPosition &&
+    !isOrderResultFull(firstOrderResult, selectedPosition);
 
   const handleSelectPosition = async (position: number) => {
-    applySelectedPosition({
-      position,
-      setErrorMessage,
-      clearNotAssignedPositions: () => setNotAssignedPositions([]),
-      setIdentAssignedNumber,
-      setFirstScanResult,
-      firstScanResult,
-      lastScanResult,
-    });
+    setSelectedPosition(position);
   };
 
   const handleCloseInfo = () => {
@@ -81,7 +85,9 @@ export const AssignNewIdentToOrderPanel = ({
     clearScanLastData();
 
     const isFirstOrderFull =
-      firstOrderResult && isOrderResultFull(firstOrderResult);
+      firstOrderResult && selectedPosition &&
+      isOrderResultFull(firstOrderResult, selectedPosition);
+
     const isACtionFinished = firstNewIdentResult || isFirstOrderFull;
 
     if (isACtionFinished) {
@@ -91,19 +97,34 @@ export const AssignNewIdentToOrderPanel = ({
 
   return (
     <View style={{ flex: 1, gap: 10 }}>
-      <InfoPanel responseScanData={firstScanResult} />
+      <InfoPanel
+        responseScanData={firstScanResult}
+        selectedPosition={selectedPosition}
+      />
       <View style={styles.middle}>
         <Text>Here yoy can ...</Text>
         {firstNewIdentResult && (
-          <ActionMenuItem
-            text={"Scan order/production order"}
-            header="Assign"
-            onPress={() => {}}
-            iconAnt="thunderbolt"
-            isSelected
-          />
+          <>
+            <ActionMenuItem
+              text={"Scan order/production order"}
+              header="Assign"
+              onPress={() => {}}
+              iconAnt="thunderbolt"
+              isSelected
+            />
+            {lastOrderResult &&
+            lastOrderResult.orderComponentInfoList.length > 1 ? (
+              <SelectPositionModal
+                isOpen={true}
+                onSelect={handleSelectPosition}
+                positions={lastOrderResult.orderComponentInfoList.map(
+                  (item) => item.position,
+                )}
+              />
+            ) : null}
+          </>
         )}
-        {isNotFullOrder && (
+        {isScanIdentShown  ?(
           <ActionMenuItem
             text={"Scan KTR Ident"}
             header="Assign"
@@ -111,15 +132,27 @@ export const AssignNewIdentToOrderPanel = ({
             iconAnt="thunderbolt"
             isSelected
           />
-        )}
+        ): null}
 
         {!!firstOrderResult && (
-          <ActionMenuItem
-            text="Show order overview"
-            onPress={() => {}}
-            iconAnt="info"
-            inCircle
-          />
+          <>
+            <ActionMenuItem
+              text="Show order overview"
+              onPress={() => {}}
+              iconAnt="info"
+              inCircle
+            />
+            {!selectedPosition &&
+            firstOrderResult.orderComponentInfoList.length > 1 ? (
+              <SelectPositionModal
+                isOpen={true}
+                onSelect={handleSelectPosition}
+                positions={firstOrderResult.orderComponentInfoList.map(
+                  (item) => item.position,
+                )}
+              />
+            ) : null}
+          </>
         )}
 
         {!!firstSerialNumberResult && (
@@ -152,11 +185,7 @@ export const AssignNewIdentToOrderPanel = ({
           </>
         )}
       </View>
-      <SelectPositionModal
-        isOpen={!!notAssignedPositions.length}
-        onSelect={handleSelectPosition}
-        positions={notAssignedPositions}
-      />
+
       <InfoModal
         isOpen={!!identAssignedNumber}
         info={identAssignedNumber}

@@ -6,10 +6,10 @@ import {
  
 } from "../helpers/utils";
 import {
-  IdentAssignBody,
-  IdentResult,
+  IdentAssignBodyN,
+  IdentResultN,
   NewIdentResult,
-  OrderResult,
+  OrderResultN,
   ScanIdentBody,
   ScanOrderBody,
   ScanResult,
@@ -18,7 +18,7 @@ import {
 
 import { assignIdentToOrder } from "./assignIdentToOrder";
 
-import { DEFAULT_POSITION } from "../constants/ui";
+import { DEFAULT_POSITION } from "../../shared/constants";
 import { sendScanOrder } from "./sendScanOrder";
 import { sendScanIdent } from "./sendScanIdent";
 
@@ -29,15 +29,17 @@ export const scanLastDataWork = async ({
   setLastScanResult,
   setIdentAssignedNumber,
   setFirstScanResult,
-  setNotAssignedPositions,
+  selectedPosition
 }: {
   scanLastData: string;
   firstScanResult: ScanResult;
   setErrorMessage: (val: string) => void;
   setLastScanResult: (data: ScanResult | null) => void;
-  setNotAssignedPositions: (data: number[]) => void;
   setIdentAssignedNumber: (Data: string) => void;
   setFirstScanResult: (data: ScanResult) => void;
+  selectedPosition: number;
+ 
+
 }) => {
   //const ob: Record<string, string> = JSON.parse(scanLastData);
   const trimData = scanLastData.trim();
@@ -53,6 +55,8 @@ export const scanLastDataWork = async ({
 
     const scanOrderBody: ScanOrderBody = {
       data: scanLastData,
+      newIdentNumber: firstNewIdentResult.newIdentNumber,
+      identScanData: firstNewIdentResult.identScanData
     };
 
     const responseScanData: ScanResult | null = await sendScanOrder({
@@ -67,29 +71,29 @@ export const scanLastDataWork = async ({
       return;
     }
 
-    if (isOrderResultFull(orderResult)) {
+    if (isOrderResultFull(orderResult, selectedPosition)) {
       setErrorMessage("Order result is full. can not assign ident");
     } else {
       setLastScanResult(orderResult);
       processLastScanData({
         orderResult,
         newIdentResult: firstNewIdentResult,
-        setNotAssignedPositions,
-        setErrorMessage,
+         setErrorMessage,
         setIdentAssignedNumber,
         setFirstScanResult,
         firstScanResult,
+        selectedPosition
       });
     }
 
     return;
   }
 
-  const firstOrderResult: OrderResult | null = getOrderResult(firstScanResult);
+  const firstOrderResult: OrderResultN | null = getOrderResult(firstScanResult);
 
   if (firstOrderResult) {
    
-    if (isOrderResultFull(firstOrderResult)) {
+    if (isOrderResultFull(firstOrderResult, selectedPosition)) {
       setErrorMessage("This order is full");
       return;
     }
@@ -101,7 +105,8 @@ export const scanLastDataWork = async ({
 
      const scanIdentBody: ScanIdentBody = {
       data: scanLastData,
-      currentOrderNumber: firstOrderResult.orderDB.order,
+      currentOrderNumber: firstOrderResult.orderData.orderNumber,
+      selectedPosition
      };
 
     const responseScanData: ScanResult | null = await sendScanIdent({
@@ -119,19 +124,17 @@ export const scanLastDataWork = async ({
         processLastScanData({
           orderResult: firstOrderResult,
           newIdentResult: lastNewIdentResult,
-          setNotAssignedPositions,
-          setErrorMessage,
+           setErrorMessage,
           setIdentAssignedNumber,
           setFirstScanResult,
           firstScanResult,
+          selectedPosition
         });
         return;
       }
 
-     
-      console.log("scanLastDataWork responseScanData", responseScanData);
-
-      const serialNumberResult: IdentResult | null =
+   
+      const serialNumberResult: IdentResultN | null =
         getSerialNumberResult(responseScanData);
 
       if (serialNumberResult) {
@@ -147,60 +150,72 @@ export const scanLastDataWork = async ({
 const processLastScanData = async ({
   orderResult,
   newIdentResult,
-  setNotAssignedPositions,
-  setErrorMessage,
+   setErrorMessage,
   setIdentAssignedNumber,
   setFirstScanResult,
   firstScanResult,
+  selectedPosition,
+
 }: {
-  orderResult: OrderResult;
+  orderResult: OrderResultN;
   newIdentResult: NewIdentResult;
-  setNotAssignedPositions: (data: number[]) => void;
-  setErrorMessage: (val: string) => void;
+   setErrorMessage: (val: string) => void;
   setIdentAssignedNumber: (Data: string) => void;
   setFirstScanResult: (data: ScanResult) => void;
   firstScanResult: ScanResult;
+  selectedPosition: number;
 }) => {
-  if (isOrderResultFull(orderResult)) {
+  if (isOrderResultFull(orderResult, selectedPosition)) {
+     setErrorMessage("Order is full");
     return;
   }
 
-  const notAssignedPositions = orderResult
-    ? getNotAssignedPositions(orderResult)
-    : [];
+  const notAssignedPositionsCount = orderResult
+    ? getCountNotAssignedPositions(orderResult, selectedPosition)
+    : 0;
 
-  if (!notAssignedPositions.length) {
+  if (notAssignedPositionsCount === 0) {
     setErrorMessage("Order is full");
     return;
   }
 
-  if (notAssignedPositions.length === 1) {
-    const identAssignBody: IdentAssignBody = {
+  const selectedComponentInfo = orderResult.orderComponentInfoList.find(item => item.position === selectedPosition);
+  if(!selectedComponentInfo) {
+    setErrorMessage("Incorrect order data");
+    return;
+  }
+
+
+
+  if (notAssignedPositionsCount > 0) {
+    const identAssignBody: IdentAssignBodyN = {
       newIdentNumber: newIdentResult.newIdentNumber,
       identScanData: newIdentResult.identScanData,
-      currentOrderNumber: orderResult.orderDB.order,
-      position: DEFAULT_POSITION,
+      currentOrderNumber: orderResult.orderData.orderNumber,
+      selectedPosition: selectedComponentInfo.position,
     };
     await assignIdentToOrder({
       setErrorMessage,
-      clearNotAssignedPositions: () => setNotAssignedPositions([]),
       setIdentAssignedNumber,
       setFirstScanResult,
       firstScanResult,
       identAssignBody,
     });
-  } else {
-    setNotAssignedPositions(notAssignedPositions);
   }
 };
 
-const getNotAssignedPositions = (orderResult: OrderResult) => {
-  const countItems = orderResult.orderDB.countItems;
-  const assignedSerialNumberPositions =
-    orderResult.serialNumbers.map(item => item.position);
-  const notAssignedPositions: number[] = [];
+const getCountNotAssignedPositions = (orderResult: OrderResultN, selectedPosition: number): number => {
 
-  for (let i = 0; i < countItems; i++) {
+ const selectedComponentInfo = orderResult.orderComponentInfoList.find(item => item.position === selectedPosition);
+  if(!selectedComponentInfo) {
+    return 0;
+  }
+  const needed = selectedComponentInfo?.countItems ?? 0;
+  const assignedSerialNumberPositions =
+    orderResult.assignedSerialNumbers.filter(item => item.materialNumber === selectedComponentInfo.materialNumber).length;
+  return needed - assignedSerialNumberPositions;
+
+ /* for (let i = 0; i < countItems; i++) {
     const num = (i + 1) * 10;
 
     if (!assignedSerialNumberPositions.includes(num)) {
@@ -208,5 +223,6 @@ const getNotAssignedPositions = (orderResult: OrderResult) => {
     }
   }
 
-  return notAssignedPositions;
+  return notAssignedPositions; */
+
 };

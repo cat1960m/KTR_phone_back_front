@@ -54,13 +54,12 @@ const ScannerScreen = () => {
           data,
         };
 
-        console.log("scaBody", scaBody);
         const responseScanData: ScanResult | null = await sendScanHome({
           scaBody,
           setErrorMessage,
         });
 
-        console.log("-----responseScanData", responseScanData)
+        console.log("-----handleScan responseScanData", responseScanData)
 
         if (isScanResponseCorrect(responseScanData, setErrorMessage)) {
           setFirstScanResult(responseScanData);

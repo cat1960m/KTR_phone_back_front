@@ -5,13 +5,15 @@ import {
   getSerialNumberResult,
 } from "@/helpers/utils";
 import {
-  IdentResult,
-   NewIdentResult,
-  OrderResult,
+  IdentResultN,
+  NewIdentResult,
+  OrderResultN,
   ScanResult,
 } from "../../../../../shared/commonTypes";
+//import { DEFAULT_POSITION } from "../../../../../shared/constants";
 import { StyleSheet, Text, View } from "react-native";
 import { ItemsToShow } from "@/types/todo";
+const DEFAULT_POSITION = 10;
 
 const DEFAULT_ITEMS_TO_SHOW: ItemsToShow = {
   numberItem: "",
@@ -26,16 +28,18 @@ const DEFAULT_ITEMS_TO_SHOW: ItemsToShow = {
 
 export type Props = {
   responseScanData: ScanResult | null;
+  selectedPosition: number | null;
 };
 
-export const InfoPanel = ({ responseScanData }: Props) => {
+export const InfoPanel = ({ responseScanData, selectedPosition }: Props) => {
   const newIdentResult: NewIdentResult | null =
     getNewIdentResult(responseScanData);
-  const serialNumberResult: IdentResult | null =
+  const serialNumberResult: IdentResultN | null =
     getSerialNumberResult(responseScanData);
-  const orderResult: OrderResult | null = getOrderResult(responseScanData);
+  const orderResult: OrderResultN | null = getOrderResult(responseScanData);
 
   const itemsToShow = { ...DEFAULT_ITEMS_TO_SHOW };
+  let isPositionNeeded = false;
 
   if (newIdentResult) {
     itemsToShow.numberItem = newIdentResult.newIdentNumber;
@@ -44,33 +48,48 @@ export const InfoPanel = ({ responseScanData }: Props) => {
   }
 
   if (orderResult) {
-    itemsToShow.numberItem = orderResult.orderDB.order;
+    isPositionNeeded = orderResult.orderComponentInfoList.length > 1;
+    const position = selectedPosition || DEFAULT_POSITION;
+    const selectedComponentInfo = orderResult.orderComponentInfoList.find(
+      (item) => item.position === position,
+    );
 
-    itemsToShow.countAssignedSerialNumbers =
-      orderResult.serialNumbers.length;
-    itemsToShow.materials = `${orderResult.orderDB.materials}`;
+    itemsToShow.numberItem = orderResult.orderData.orderNumber;
+
+    itemsToShow.countAssignedSerialNumbers = selectedComponentInfo
+      ? orderResult.assignedSerialNumbers.filter(
+          (item) => item.materialId === selectedComponentInfo.materialId,
+        ).length
+      : 0;
+    itemsToShow.materials = `${selectedComponentInfo?.materialNumber ?? ""}`;
     itemsToShow.status = "In progress";
-    itemsToShow.assigned = `${itemsToShow.countAssignedSerialNumbers}/${orderResult.orderDB.countItems}`;
-    itemsToShow.description = orderResult.orderDB.details ?? "";
+    const needed = `${selectedComponentInfo?.countItems}`;
+    itemsToShow.description = selectedComponentInfo?.materialDetails ?? "";
+    itemsToShow.assigned = `${itemsToShow.countAssignedSerialNumbers}/${needed}`;
   }
 
   if (serialNumberResult) {
-    itemsToShow.numberItem = serialNumberResult.serialNumberDB.sn;
+    itemsToShow.numberItem = serialNumberResult.serialNumber.sn;
     itemsToShow.info = itemsToShow.numberItem;
 
-    itemsToShow.countAssignedSerialNumbers =
-      serialNumberResult.orderResult.serialNumbers.length;
-    itemsToShow.materials = `${serialNumberResult.orderResult.orderDB.materials}`;
+    // itemsToShow.countAssignedSerialNumbers =
+    //   serialNumberResult.orderResult.serialNumbers.length;
+    itemsToShow.materials = `${serialNumberResult.serialNumber.materialNumber}`;
     itemsToShow.status = "In progress";
     // itemsToShow.assigned = `${itemsToShow.countAssignedSerialNumbers}/${serialNumberResult.resultOrder.countItems}`;
-    itemsToShow.description = serialNumberResult.orderResult.orderDB.details ?? "";
-    itemsToShow.order = serialNumberResult.orderResult.orderDB.order;
+    itemsToShow.description = serialNumberResult.serialNumber.materialDetails;
+    itemsToShow.order = serialNumberResult.orderResult.orderData.orderNumber;
   }
 
   return (
     <View style={styles.top}>
       <View style={styles.numberContainer}>
         <Text style={styles.text}>{itemsToShow.numberItem}</Text>
+        {isPositionNeeded ? (
+          <Text style={styles.text}>
+            {selectedPosition ?? DEFAULT_POSITION}{" "}
+          </Text>
+        ) : null}
       </View>
 
       {!!itemsToShow.description && (

@@ -24,16 +24,15 @@ export const DeleteAssignmentConfirmModals = ({
   >(null);
 
   const handleDeleteAssignment = async () => {
-    console.log("firstScanResult", firstScanResult);
     const firstSerialNumberResult = getSerialNumberResult(firstScanResult);
 
-    const id = firstSerialNumberResult?.serialNumberDB.id;
+    const serialNumber = firstSerialNumberResult?.serialNumber;
 
-    console.log("handleDeleteAssignment id", id, `${URL}/sn/${id}`);
+    console.log("handleDeleteAssignment id", serialNumber, `${URL}/sn/${serialNumber}`);
 
     const token = await AsyncStorage.getItem("token");
     try {
-      await axios.delete(`${URL}/sn/${id}`, {
+      await axios.delete(`${URL}/sn/${serialNumber}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setDeleteAssignment("deleted");
