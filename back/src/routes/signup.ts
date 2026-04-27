@@ -39,7 +39,7 @@ signupRouter.post("/", async (req: Request, res: Response) => {
     res.status(200).json(result[0]);
   } catch (Err) {
     console.log("Err", Err?.toString());
-    res.status(500).json({ Err });
+    res.status(500).send(Err?.toString() ?? "error");
   }
 });
 

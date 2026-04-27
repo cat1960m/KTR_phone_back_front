@@ -33,7 +33,8 @@ app.get("/stop", (req: Request, res: Response) => {
 });
 app.get("/start", (req: Request, res: Response) => {
   stop = false;
-  res.status(200).json("START!!");
+  console.log("start received")
+  res.send("<h1 style='font-size:40px;'>START!!</h1>");
 });
 
 app.get("/auth", auth, (req: Request, res: Response) => {

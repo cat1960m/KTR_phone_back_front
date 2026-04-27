@@ -1,0 +1,1 @@
+ALTER TABLE "test_results" RENAME COLUMN "min_value" TO "value";

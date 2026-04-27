@@ -28,20 +28,26 @@ order 111-or  true;
 222-3, 222-3 description child1, 6,false
 */
 
-export const parseScanObjectNew = (data: string): OrderFromScanN | null => {
+export const parseScanObjectNew = (data: string): OrderFromScanN |null => {
   const trimData = data.trim();
   //const ob: Record<string, string> = {};
   // const components: Component[] = [];
   console.log(" in parseScanObjectNew");
   const parts = trimData.split(";");
-  if (parts.length < 2) {
-    return null;
-  }
+  
   // console.log(" in parseScanObjectNew", parts.length)
 
+
+
+  if (parts.length < 1) {
+    return null;
+  }
+ 
   const [order, number, isProductionStr, status] = parts[0]
     .split(" ")
     .filter((item) => !!item.length);
+
+   
 
   if (!order || !number || !isProductionStr || order.trim() !== "order") {
     return null;
@@ -53,20 +59,24 @@ export const parseScanObjectNew = (data: string): OrderFromScanN | null => {
     status: status ?? "in progress",
     items: [],
   };
+
+  if(parts.length === 1) {
+    return orderFromScan;
+  }
   //   console.log(" in parseScanObjectNew orderFromScan", orderFromScan)
 
   for (let i = 1; i < parts.length; i++) {
-    //    console.log("parts[i]", i, parts[i])
+       console.log("parts[i]", i, parts[i])
     const dataLines = parts[i]
       .split("\n")
       .filter((line) => line.trim().length > 0);
     if (dataLines.length < 1) {
       return null;
     }
-    //    console.log(" in parseScanObjectNew first line", dataLines.length,  dataLines[0]);
+      console.log(" in parseScanObjectNew first line", dataLines.length,  dataLines[0]);
     const [materialNumber, details, countItemsStr, isBatchStr, positionStr] =
-      dataLines[0].split(",");
-    //     console.log(" in parseScanObjectNew first line", materialNumber, details, countItemsStr, isBatchStr,positionStr)
+      dataLines[0].split("&"); // was ,
+         console.log(" in parseScanObjectNew first line", materialNumber, details, countItemsStr, isBatchStr,positionStr)
 
     const main: ComponentN = {
       materialNumber: materialNumber.trim(),
@@ -75,7 +85,7 @@ export const parseScanObjectNew = (data: string): OrderFromScanN | null => {
       isBatch: isBatchStr.trim() === "true",
     };
 
-    //    console.log("COmponent main ", main, positionStr)
+        console.log("COmponent main ", main, positionStr)
 
     const position = positionStr ? parseInt(positionStr) : 10;
 
@@ -92,18 +102,18 @@ export const parseScanObjectNew = (data: string): OrderFromScanN | null => {
       return null;
     }
     for (let j = 1; j < dataLines.length; j++) {
-      //    console.log(" in parseScanObjectNew next line", j,  dataLines[j]);
+          console.log(" in parseScanObjectNew next line", j,  dataLines[j]);
       const [materialNumber, details, countItemsStr, isBatchStr] =
-        dataLines[j].split(",");
+        dataLines[j].split("&"); // was ,
       const child: ComponentN = {
         materialNumber: materialNumber.trim(),
         materialDetails: details.trim(),
         countItems: parseInt(countItemsStr),
         isBatch: isBatchStr.trim() === "true",
       };
-      //    console.log(" in parseScanObjectNew next line", j,  dataLines[j], child);
+         console.log(" in parseScanObjectNew next line", j,  dataLines[j], child);
       children.push(child);
-      //    console.log("orderFromScan  ",j, orderFromScan, orderFromScan.items.length, )
+         console.log("orderFromScan  ",j, orderFromScan, orderFromScan.items.length, )
     }
   }
 

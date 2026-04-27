@@ -1,0 +1,1 @@
+ALTER TABLE "test_results" ALTER COLUMN "min_value" DROP DEFAULT;

@@ -6,6 +6,7 @@ import {
   timestamp,
   integer,
   boolean,
+  real,
 } from "drizzle-orm/pg-core";
 
 import { relations } from "drizzle-orm";
@@ -113,6 +114,61 @@ export const batches = pgTable("batches", {
   serialNumberId: integer("serial_number_id")
     .notNull()
     .references(() => serialNumberNs.id, { onDelete: "cascade" }),
+  materialId: integer("material_id")
+    .notNull()
+    .references(() => materials.id, { onDelete: "cascade" }),
+});
+
+export const testGroups = pgTable("test_groups", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  isMain: boolean("is_main").notNull(),
+  materialId: integer("material_id")
+    .notNull()
+    .references(() => materials.id, { onDelete: "cascade" }),
+});
+
+export const tests = pgTable("tests", {
+  id: serial("id").primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  units: varchar("units", { length: 255 }),
+  isOrder: boolean("is_order").notNull(),
+
+  minValue: real("min_value"),
+  maxValue: real("max_value"),
+  isOkOnly: boolean("is_ok_only").notNull(),
+
+  testGroupId: integer("test_group_id")
+    .notNull()
+    .references(() => testGroups.id, { onDelete: "cascade" }),
+});
+
+export const testResults = pgTable("test_results", {
+  id: serial("id").primaryKey(),
+  comments: varchar("comments", { length: 255 }),
+  value: real("value"),
+  isOk: boolean("is_ok"),
+  isOkOnly: boolean("is_ok_only").notNull(),
+  serialNumberId: integer("serial_number_id")
+    .notNull()
+    .references(() => serialNumberNs.id, { onDelete: "cascade" }),
+  testId: integer("test_id")
+    .notNull()
+    .references(() => tests.id, { onDelete: "cascade" }),
+});
+
+export const testOrderResults = pgTable("test_order_results", {
+  id: serial("id").primaryKey(),
+  comments: varchar("comments", { length: 255 }),
+  value: real("value"),
+  isOk: boolean("is_ok"),
+  isOkOnly: boolean("is_ok_only").notNull(),
+  orderId: integer("order_id")
+    .notNull()
+    .references(() => orderNs.id, { onDelete: "cascade" }),
+  testId: integer("test_id")
+    .notNull()
+    .references(() => tests.id, { onDelete: "cascade" }),
   materialId: integer("material_id")
     .notNull()
     .references(() => materials.id, { onDelete: "cascade" }),

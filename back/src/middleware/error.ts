@@ -15,8 +15,7 @@ export const errorMid = (
     });
   }
 
-  return res.status(500).json({
-    message: "Internal server error",
-    error: err.toString(),
-  });
+  return res.status(500).send("Internal server error " +
+    err.toString()
+  );
 };

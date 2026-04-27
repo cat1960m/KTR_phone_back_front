@@ -1,9 +1,10 @@
 import { Response } from "express"
 import { BatchBody } from "../../../shared/commonTypes"
-import { getIdentResultN, getSerialNumberNByIdentNumber } from "./helpers"
 import { db } from "."
 import { batches, materials, serialNumberNs } from "./schema"
 import { and, eq } from "drizzle-orm"
+import { getIdentResultN } from "./helpers/getIdentResultN"
+import { getSerialNumberNByIdentNumber } from "./helpers/getSerialNumberNByIdentNumber"
 
 type Props = {
     batch: BatchBody,
@@ -11,7 +12,7 @@ type Props = {
 }
 
 export const saveBatch = async({batch, res}: Props) => {
-  const errorJson = { errorMessage: "Can not add batch to DB" };
+  const error = "Can not add batch to DB";
   
       
    
@@ -34,7 +35,7 @@ export const saveBatch = async({batch, res}: Props) => {
         
         console.log("--save batches material=", material)
         if(!sn || !material.length) {
-            return res.status(500).json(errorJson);
+            return res.status(500).send(error);
         }
         await db.insert(batches).values({
             serialNumberId: sn.id,
@@ -51,7 +52,7 @@ export const saveBatch = async({batch, res}: Props) => {
      console.log("--save batches snNew=", snNew)
 
      if(!snNew) {
-            return res.status(500).json(errorJson);
+            return res.status(500).send(error);
      }
 
     const identResult = await getIdentResultN({serialNumber: snNew})
@@ -59,13 +60,13 @@ export const saveBatch = async({batch, res}: Props) => {
      console.log("--save batches identResult=", identResult)
 
     if(!identResult) {
-         return res.status(500).json(errorJson);
+          return res.status(500).send(error);
     }
 
     res.status(200).json(identResult)
 
 } catch {
-    return res.status(500).json(errorJson);
+     return res.status(500).send(error);
 }
 
 

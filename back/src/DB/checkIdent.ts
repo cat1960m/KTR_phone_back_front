@@ -1,8 +1,9 @@
 import { Response } from "express";
 import { NewIdentResult, SerialNumberN } from "../../../shared/commonTypes";
-import { getIdentResultN, getSerialNumberNByIdentNumber } from "./helpers";
 import { assignIdent } from "./assignIdent";
 import { RequestExt, ScanCreate } from "../definitions";
+import { getIdentResultN } from "./helpers/getIdentResultN";
+import { getSerialNumberNByIdentNumber } from "./helpers/getSerialNumberNByIdentNumber";
 type SaveScanIdentArgs = {
   identNumber: string;
   currentOrderNumber: string | null;
@@ -31,7 +32,7 @@ export const checkIdent = async ({
       identScanData: scanData,
     };
 
-  //  console.log("checkIdent newIdentResult=", newIdentResult);
+    //  console.log("checkIdent newIdentResult=", newIdentResult);
 
     if (currentOrderNumber && selectedPosition && user) {
       const scanCreate: ScanCreate = {
@@ -53,9 +54,9 @@ export const checkIdent = async ({
   }
 
   if (currentOrderNumber) {
-    return res.status(200).json({
-      errorMessage: `This serial number ${identNumber} already in order!`,
-    });
+    return res
+      .status(500)
+      .send(`This serial number ${identNumber} already in order!`);
   }
 
   const identResult = await getIdentResultN({
@@ -63,9 +64,7 @@ export const checkIdent = async ({
   });
 
   if (!identResult) {
-    return res.status(500).json({
-      errorMessage: `Incorrect data`,
-    });
+    return res.status(500).send(`Incorrect data`);
   }
 
   console.log("check ident ", identResult);

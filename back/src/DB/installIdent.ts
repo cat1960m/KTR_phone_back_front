@@ -1,14 +1,12 @@
 import { COMPLETED_STATUS, INSTALLED_STATUS } from "../constants";
-import {
-  getIdentResultN,
-  getOrderResultN,
-  getSerialNumberNByIdentNumber,
-} from "./helpers";
+
 import { db } from ".";
 import { serialNumberNs, materials, materialComponentsN } from "./schema";
 import { eq } from "drizzle-orm";
 import { Response } from "express";
 import { IdentResultN, SerialNumberN } from "../../../shared/commonTypes";
+import { getIdentResultN } from "./helpers/getIdentResultN";
+import { getSerialNumberNByIdentNumber } from "./helpers/getSerialNumberNByIdentNumber";
 
 type InstallIdentArgs = {
   identNumber: string;
@@ -23,7 +21,7 @@ export const installIdent = async ({
   materialNumber,
   sn,
 }: InstallIdentArgs) => {
-  const errorJson = { errorMessage: "Can not read ident from DB" };
+  const error ="Can not read ident from DB";
   try {
     const serialNumberFromScan: SerialNumberN | null =
       await getSerialNumberNByIdentNumber(identNumber);
@@ -41,29 +39,31 @@ export const installIdent = async ({
     }
 
     if (!childSerialNumberN || !parentSerialNumberN) {
-      return res.status(500).json(errorJson);
+      return res.status(500).send(error);
     }
 
     if (childSerialNumberN.status !== COMPLETED_STATUS) {
-      return res.status(200).json({
-        errorMessage: `The status  ${childSerialNumberN.status} is incorrect`,
-      });
+      return res
+        .status(500)
+        .send(`The status  ${childSerialNumberN.status} is incorrect`);
     }
 
     if (
       parentSerialNumberN.status === COMPLETED_STATUS ||
       parentSerialNumberN.status === INSTALLED_STATUS
     ) {
-      return res.status(200).json({
-        errorMessage: `The status  ${parentSerialNumberN.status} is incorrect`,
-      });
+      return res
+        .status(500)
+        .send(`The status  ${parentSerialNumberN.status} is incorrect`);
     }
 
     let materialNumberChild = childSerialNumberN.materialNumber;
     if (materialNumber && materialNumberChild !== materialNumber) {
-      return res.status(200).json({
-        errorMessage: `The material number  ${materialNumber} is not equal to sn material number ${materialNumberChild}`,
-      });
+      return res
+        .status(500)
+        .send(
+          `The material number  ${materialNumber} is not equal to sn material number ${materialNumberChild}`,
+        );
     }
 
     const parentIdentResult = await getIdentResultN({
@@ -76,9 +76,11 @@ export const installIdent = async ({
       );
 
     if (!childrenMaterialNumbers?.includes(childSerialNumberN.materialNumber)) {
-      return res.status(200).json({
-        errorMessage: `The serial number  ${parentSerialNumberN.sn} has not child material number ${childSerialNumberN.materialNumber}`,
-      });
+      return res
+        .status(500)
+        .send(
+          `The serial number  ${parentSerialNumberN.sn} has not child material number ${childSerialNumberN.materialNumber}`,
+        );
     }
 
     await db
@@ -91,13 +93,13 @@ export const installIdent = async ({
     });
 
     if (!identResult) {
-      return res.status(500).json(errorJson);
+      return res.status(500).send(error);
     }
 
     console.log("---ident", identResult);
 
     return res.status(200).json(identResult);
   } catch {
-    return res.status(500).json(errorJson);
+    return res.status(500).send(error);
   }
 };

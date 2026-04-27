@@ -50,3 +50,15 @@ export const SNBodySchema = z.object({
   isClient: z.boolean(),
   serialNumber: z.string(),
 });
+
+export const TestSchema = z.object({
+  value: z.number().optional().nullable(),
+  isOk: z.boolean().optional().nullable(),
+  isOkOnly: z.boolean(),
+  comments: z.string(),
+  testId: z.number(),
+  serialNumber: z.string(),
+  isOrder: z.boolean()
+});
+
+

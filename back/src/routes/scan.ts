@@ -29,7 +29,7 @@ scanRouter.post("/home", auth, async (req: Request, res: Response) => {
   console.log("====== my scan home");
   if (stop) {
     console.log("---is stop", stop);
-    return res.status(500).json({ message: "stop" });
+    return res.status(200).json({ message: "stop" });
   }
   const body = req.body;
   console.log("---scan body", body);
@@ -52,7 +52,7 @@ scanRouter.post("/home", auth, async (req: Request, res: Response) => {
     const trimData = data.trim();
 
     if (!trimData.startsWith("order") && !trimData.startsWith("ident")) {
-      return res.status(200).json({ errorMessage: `Incorrect type data ${trimData}` });
+      return res.status(500).send( `Incorrect type data ${trimData}` );
     }
 
     if (trimData.startsWith("order")) {
@@ -74,12 +74,12 @@ scanRouter.post("/home", auth, async (req: Request, res: Response) => {
         });
       } else {
         return res
-          .status(200)
-          .json({ errorMessage: "Incorrect ident type data" });
+          .status(500)
+          .send( "Incorrect ident type data" );
       }
     }
   } catch (Err) {
-    res.status(500).json({ error: Err?.toString() ?? "error" });
+    res.status(500).send( Err?.toString() ?? "error" );
     console.log("save scan error home", Err);
   }
 });
@@ -107,7 +107,7 @@ scanRouter.post("/order", auth, async (req: Request, res: Response) => {
     const trimData = data.trim();
 
     if (!trimData.startsWith("order")) {
-      return res.status(200).json({ errorMessage: "Incorrect order data" });
+      return res.status(500).send( "Incorrect order data" );
     }
 
     const user = (req as RequestExt).user.user;
@@ -123,7 +123,7 @@ scanRouter.post("/order", auth, async (req: Request, res: Response) => {
       res,
     });
   } catch (Err) {
-    res.status(500).json({ error: Err?.toString() ?? "error" });
+    res.status(500).send( Err?.toString() ?? "error" );
     console.log("save scan error order", Err);
   }
 });
@@ -152,13 +152,13 @@ scanRouter.post("/ident", auth, async (req: Request, res: Response) => {
   const trimData = data.trim();
 
   if (!trimData.startsWith("ident")) {
-    return res.status(200).json({ errorMessage: "Incorrect ident data" });
+    return res.status(500).send( "Incorrect ident data" );
   }
 
   const identNumber = getIdentNumberFromScan(trimData);
 
   if (!identNumber) {
-    return res.status(200).json({ errorMessage: "Incorrect type data ident " });
+    return res.status(500).send("Incorrect type data ident " );
   }
   
   console.log("-----save scan user", user);
@@ -234,14 +234,14 @@ scanRouter.post("/install", auth, async (req: Request, res: Response) => {
 
   if (!trimData.startsWith("ident")) {
     return res
-      .status(200)
-      .json({ errorMessage: `Incorrect ident data ${trimData}` });
+      .status(500)
+      .send(`Incorrect ident data ${trimData}` );
   }
 
   const identNumber = getIdentNumberFromScan(trimData);
 
   if (!identNumber) {
-    return res.status(200).json({ errorMessage: "Incorrect type data install" });
+    return res.status(500).send("Incorrect type data install" );
   }
 
   await installIdent({

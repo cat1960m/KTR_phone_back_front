@@ -1,0 +1,2 @@
+ALTER TABLE "test_order_results" ADD COLUMN "material_id" integer NOT NULL;--> statement-breakpoint
+ALTER TABLE "test_order_results" ADD CONSTRAINT "test_order_results_material_id_materials_id_fk" FOREIGN KEY ("material_id") REFERENCES "public"."materials"("id") ON DELETE cascade ON UPDATE no action;
